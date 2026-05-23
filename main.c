@@ -7,15 +7,15 @@
 #include <stdbool.h>
 #include <string.h>
 
-#define BALL_COUNT 2
+#define BALL_COUNT 7000
 #define BALL_RADIUS_MIN 1
-#define BALL_RADIUS_MAX 5
+#define BALL_RADIUS_MAX 1
 #define BALL_CHAR '#'
 
 #define FPS 60
 
 #define G 0.3
-#define BOUNCE_DAMPING 0.5
+#define BOUNCE_DAMPING 0.7
 
 #define C_RESET "\033[0m"
 
@@ -129,6 +129,7 @@ void resolve_collision(ball *b1, ball *b2) {
 
 	dist = sqrt(dist);
 	// We square the distance now only when we know there is a collision
+	if(dist < 0.0001f) return;
 	
 	// First we seperate the balls
 	vector nv;
@@ -150,8 +151,8 @@ void resolve_collision(ball *b1, ball *b2) {
 	// Now we apply the velocities accordingly
 	
 	vector rv;
-	rv.x = b1->vel.x - b2->vel.x;
-	rv.y = b1->vel.y - b2->vel.y;
+	rv.x = b2->vel.x - b1->vel.x;
+	rv.y = b2->vel.y - b1->vel.y;
 
 	float vdot = rv.x * nv.x + rv.y * nv.y;
 
@@ -159,18 +160,18 @@ void resolve_collision(ball *b1, ball *b2) {
 	
 	// calculate the impluse
 	
-	float j = -(1.0f - BOUNCE_DAMPING) * vdot;
+	float j = -(1.0f + BOUNCE_DAMPING) * vdot;
 	j /= (1.0f / m1 + 1.0f / m2);
 
 	vector iv;
 	iv.x = j * nv.x;
 	iv.y = j * nv.y;
 
-	b1->vel.x += iv.x;
-	b1->vel.y += iv.y;
+	b1->vel.x -= iv.x / m1;
+	b1->vel.y -= iv.y / m1;
 
-	b2->vel.x -= iv.x;
-	b2->vel.y -= iv.y;
+	b2->vel.x += iv.x / m2;
+	b2->vel.y += iv.y / m2;
 }
 
 void update_balls(ball *balls) {
@@ -247,7 +248,6 @@ int main() {
 
 
 	for (int i = 0; i < BALL_COUNT; i++) {
-
 		ball* b = &balls[i];
 
 		b->pos.x = rand() % X_BOUND;
@@ -259,8 +259,8 @@ int main() {
 		if (b->vel.x == 0 && b->vel.y == 0) b->vel.x = 1;
 
 		b->rad = RAND_RANGE(BALL_RADIUS_MIN, BALL_RADIUS_MAX);
-		//b->color = 34;
-		b->color = RAND_COLOR();
+		//b->color = RAND_COLOR();
+		b->color = 34; // blue
 	}
 
 	while (1) {
